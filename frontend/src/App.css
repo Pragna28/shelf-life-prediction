@@ -584,3 +584,499 @@ button:disabled {
   font: inherit;
   outline-color: #83a98a;
 }
+
+/* Webcam and capture controls */
+
+.capture-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.capture-options .secondary-button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 8px;
+  font-size: 13px;
+  white-space: normal;
+  border-radius: 12px;
+}
+
+.webcam-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.webcam-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 340px;
+  overflow: hidden;
+  background: #172b23;
+  border-radius: 18px;
+}
+
+.webcam-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.webcam-frame {
+  position: absolute;
+  inset: 15%;
+  border: 2px dashed rgba(255, 255, 255, 0.65);
+  border-radius: 22px;
+  pointer-events: none;
+}
+
+.webcam-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64756b;
+  text-align: center;
+  margin: 12px 0;
+}
+
+.webcam-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.webcam-actions .secondary-button {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.webcam-actions .secondary-button:first-child {
+  background: #245c43;
+  color: #ffffff;
+  border-color: #245c43;
+}
+
+.capture-options button:disabled,
+.webcam-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .capture-options {
+    gap: 6px;
+  }
+
+  .capture-options .secondary-button {
+    font-size: 11px;
+    padding: 10px 5px;
+  }
+
+  .webcam-view {
+    max-height: 280px;
+  }
+}
+
+/* Webcam and capture controls */
+
+.capture-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.capture-options .secondary-button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 8px;
+  font-size: 13px;
+  white-space: normal;
+  border-radius: 12px;
+}
+
+.webcam-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.webcam-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 340px;
+  overflow: hidden;
+  background: #172b23;
+  border-radius: 18px;
+}
+
+.webcam-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.webcam-frame {
+  position: absolute;
+  inset: 15%;
+  border: 2px dashed rgba(255, 255, 255, 0.65);
+  border-radius: 22px;
+  pointer-events: none;
+}
+
+.webcam-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64756b;
+  text-align: center;
+  margin: 12px 0;
+}
+
+.webcam-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.webcam-actions .secondary-button {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.webcam-actions .secondary-button:first-child {
+  background: #245c43;
+  color: #ffffff;
+  border-color: #245c43;
+}
+
+.capture-options button:disabled,
+.webcam-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .capture-options {
+    gap: 6px;
+  }
+
+  .capture-options .secondary-button {
+    font-size: 11px;
+    padding: 10px 5px;
+  }
+
+  .webcam-view {
+    max-height: 280px;
+  }
+}
+
+/* Webcam and capture controls */
+
+.capture-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.capture-options .secondary-button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 8px;
+  font-size: 13px;
+  white-space: normal;
+  border-radius: 12px;
+}
+
+.webcam-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.webcam-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 340px;
+  overflow: hidden;
+  background: #172b23;
+  border-radius: 18px;
+}
+
+.webcam-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.webcam-frame {
+  position: absolute;
+  inset: 15%;
+  border: 2px dashed rgba(255, 255, 255, 0.65);
+  border-radius: 22px;
+  pointer-events: none;
+}
+
+.webcam-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64756b;
+  text-align: center;
+  margin: 12px 0;
+}
+
+.webcam-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.webcam-actions .secondary-button {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.webcam-actions .secondary-button:first-child {
+  background: #245c43;
+  color: #ffffff;
+  border-color: #245c43;
+}
+
+.capture-options button:disabled,
+.webcam-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .capture-options {
+    gap: 6px;
+  }
+
+  .capture-options .secondary-button {
+    font-size: 11px;
+    padding: 10px 5px;
+  }
+
+  .webcam-view {
+    max-height: 280px;
+  }
+}
+
+/* Webcam and capture controls */
+
+.capture-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.capture-options .secondary-button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 8px;
+  font-size: 13px;
+  white-space: normal;
+  border-radius: 12px;
+}
+
+.webcam-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.webcam-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 340px;
+  overflow: hidden;
+  background: #172b23;
+  border-radius: 18px;
+}
+
+.webcam-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.webcam-frame {
+  position: absolute;
+  inset: 15%;
+  border: 2px dashed rgba(255, 255, 255, 0.65);
+  border-radius: 22px;
+  pointer-events: none;
+}
+
+.webcam-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64756b;
+  text-align: center;
+  margin: 12px 0;
+}
+
+.webcam-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.webcam-actions .secondary-button {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.webcam-actions .secondary-button:first-child {
+  background: #245c43;
+  color: #ffffff;
+  border-color: #245c43;
+}
+
+.capture-options button:disabled,
+.webcam-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .capture-options {
+    gap: 6px;
+  }
+
+  .capture-options .secondary-button {
+    font-size: 11px;
+    padding: 10px 5px;
+  }
+
+  .webcam-view {
+    max-height: 280px;
+  }
+}
+
+/* Shelf-life decision and validation details */
+
+.decision-notice {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.decision-notice strong {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.decision-notice p {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: inherit;
+}
+
+.decision-neutral {
+  background: #edf4ee;
+  border: 1px solid #d5e5d8;
+  color: #315b40;
+}
+
+.decision-warning {
+  background: #fff7e6;
+  border: 1px solid #efd7a0;
+  color: #865b17;
+}
+
+.decision-danger {
+  background: #fff0ef;
+  border: 1px solid #efc5c0;
+  color: #9e3933;
+}
+
+.validation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.16);
+  font-size: 0.78rem;
+  text-align: left;
+}
+
+.validation-row strong {
+  font-size: 0.85rem;
+}
+
+.validation-note {
+  margin-top: 10px;
+  font-size: 0.72rem !important;
+  line-height: 1.6;
+  opacity: 0.8;
+}
+
+
+/* Simplified shelf-life range */
+
+.shelf-range {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(100, 116, 139, 0.16);
+  text-align: left;
+}
+
+.shelf-range-value {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: #204e3d;
+}
+
+.shelf-range-track {
+  position: relative;
+  height: 8px;
+  margin: 18px 0;
+  border-radius: 20px;
+  background: #dce4d8;
+}
+
+.shelf-range-band {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  height: 100%;
+  background: #8eb59b;
+  border-radius: 20px;
+}
+
+.shelf-range-marker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  background: #204e3d;
+  border: 2px solid white;
+  border-radius: 50%;
+}
+

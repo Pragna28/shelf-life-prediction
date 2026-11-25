@@ -3,6 +3,7 @@ import { wakeBackend, requestPrediction } from "./api";
 
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
+import WebcamCapture from "./WebcamCapture";
 
 const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
@@ -13,6 +14,9 @@ const produceOptions = [
 ];
 
 function App() {
+  const [webcamOpen, setWebcamOpen] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const uploadInputRef = useRef(null);
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState("");
   const [produceType, setProduceType] = useState("apple");
@@ -53,6 +57,11 @@ function App() {
     event.target.value = "";
 
     if (!file) return;
+    await processImage(file);
+  }
+
+  async function processImage(file) {
+    if (!file) return;
 
     if (
       compressionBusyRef.current ||
@@ -60,6 +69,7 @@ function App() {
     ) return;
 
     compressionBusyRef.current = true;
+    setPreparing(true);
 
     setError("");
     setResult(null);
@@ -86,6 +96,7 @@ function App() {
       );
     } finally {
       compressionBusyRef.current = false;
+      setPreparing(false);
     }
   }
 
@@ -155,6 +166,8 @@ function App() {
 
   async function handlePredict(event) {
     event.preventDefault();
+
+    if (webcamOpen) return;
 
     if (predictionBusyRef.current) return;
 
@@ -274,23 +287,71 @@ function App() {
                 id="fruit-image"
               />
 
+              <input
+                ref={uploadInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                className="visually-hidden"
+                aria-label="Upload fruit image"
+              />
+
               <div className="upload-zone">
-                {preview ? (
-                  <img src={preview} alt="Selected fruit" className="fruit-preview" />
+                {webcamOpen ? (
+                  <WebcamCapture
+                    onCapture={processImage}
+                    onClose={() => setWebcamOpen(false)}
+                  />
                 ) : (
-                  <div className="upload-placeholder">
-                    <span className="upload-icon">📷</span>
-                    <strong>Your fresh scan starts here</strong>
-                    <p>Take a photo or choose an image from your device.</p>
-                  </div>
+                  <>
+                    {preview ? (
+                      <img
+                        src={preview}
+                        alt="Selected fruit"
+                        className="fruit-preview"
+                      />
+                    ) : (
+                      <div className="upload-placeholder">
+                        <span className="upload-icon">📷</span>
+                        <strong>Your fresh scan starts here</strong>
+                        <p>Choose a capture method below.</p>
+                      </div>
+                    )}
+
+                    <div className="capture-options">
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={loading || preparing}
+                        onClick={() => setWebcamOpen(true)}
+                      >
+                        Live Webcam
+                      </button>
+
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={loading || preparing}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        Take Photo
+                      </button>
+
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={loading || preparing}
+                        onClick={() => uploadInputRef.current?.click()}
+                      >
+                        Upload Image
+                      </button>
+                    </div>
+                  </>
                 )}
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {preview ? "Change photo" : "Scan or upload fruit"}
-                </button>
+
+                {preparing && (
+                  <p role="status">Preparing your image...</p>
+                )}
               </div>
 
               <div className="field-group">
@@ -410,7 +471,7 @@ function App() {
                 Local weather is only an outdoor reference.
               </p>
 
-              <button className="analyze-button" type="submit" disabled={loading}>
+              <button className="analyze-button" type="submit" disabled={loading || preparing || webcamOpen}>
                 {loading ? "Analyzing your fruit..." : "Analyze freshness & shelf life"}
                 {!loading && <span aria-hidden="true">→</span>}
               </button>
@@ -443,8 +504,8 @@ function App() {
                     <span className="muted">Visual freshness</span>
                     <strong className="status-value">
                       {result.freshness_status === "fresh"
-                        ? "Fresh"
-                        : "Rotten"}
+                        ? "Visually fresh"
+                        : "Spoilage suspected"}
                     </strong>
                     <span className="muted">
                       Fresh-class score:{" "}
@@ -454,9 +515,7 @@ function App() {
 
                   <div className="shelf-life-card">
                     <span className="muted">
-                      {result.predicted_remaining_days != null
-                        ? "Experimental ML estimate to spoilage stage 3"
-                        : "Shelf-life ML estimate unavailable"}
+                      Estimated remaining shelf life
                     </span>
 
                     <div className="days-value">
@@ -468,13 +527,63 @@ function App() {
                       )}
                     </div>
 
-                    <p>
+                    <span className="muted">
                       {result.predicted_remaining_days != null
-                        ? "Random Forest estimate based on fruit type, storage environment, temperature and time already stored. Not food-safety validated."
-                        : result.produce_type === "orange"
-                          ? "The shelf-life regression model has no orange training data. Visual freshness analysis remains available."
-                          : "Select a storage environment to enable the experimental shelf-life model."}
-                    </p>
+                        ? "Experimental ML estimate"
+                        : "Estimate unavailable"}
+                    </span>
+
+                    {result.predicted_remaining_days != null &&
+                      result.validation_mae_days != null && (
+                      <div className="shelf-range">
+                        <span className="muted">
+                          Approximate shelf-life range
+                        </span>
+
+                        <strong className="shelf-range-value">
+                          {Math.max(
+                            0,
+                            result.predicted_remaining_days -
+                            result.validation_mae_days
+                          ).toFixed(1)}
+                          {" – "}
+                          {(
+                            result.predicted_remaining_days +
+                            result.validation_mae_days
+                          ).toFixed(1)} days
+                        </strong>
+
+                        <div className="shelf-range-track">
+                          <div className="shelf-range-band" />
+                          <div className="shelf-range-marker" />
+                        </div>
+
+                        <p className="validation-note">
+                          Illustrative range based on historical
+                          model error, not guaranteed bounds.
+                        </p>
+                      </div>
+                    )}
+
+                    {result.decision_status ===
+                      "outside_training_range" && (
+                      <p className="validation-note">
+                        Limited model evidence for the selected
+                        temperature. Interpret with caution.
+                      </p>
+                    )}
+
+                    {result.predicted_remaining_days == null && (
+                      <div className={
+                        "decision-notice " +
+                        (result.decision_status === "visual_spoilage"
+                          ? "decision-danger"
+                          : "decision-neutral")
+                      }>
+                        <strong>Estimate unavailable</strong>
+                        <p>{result.decision_message}</p>
+                      </div>
+                    )}
                   </div>
 
                   {result.recommendations?.length > 0 && (
@@ -489,9 +598,8 @@ function App() {
                   )}
 
                   <p className="disclaimer">
-                    {result.predicted_remaining_days != null
-                      ? result.disclaimer
-                      : "Shelf-life regression is unavailable for this selection. Visual freshness results are not a food-safety assessment."}
+                    {result.disclaimer ||
+                      "Experimental research model. Not a food-safety assessment."}
                   </p>
                 </div>
               ) : (
