@@ -1,11 +1,9 @@
+import gc
+from backend.vision import predict_freshness
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, UnidentifiedImageError
-from torchvision.models import mobilenet_v2
-from torchvision import transforms
-import torch
-import torch.nn as nn
 import io
 import os
 from backend.shelf_life_model import predict_remaining_days
@@ -35,43 +33,6 @@ app.add_middleware(
 )
 
 # Limit PyTorch CPU threads to reduce memory usage.
-torch.set_num_threads(1)
-torch.set_num_interop_threads(1)
-
-device = torch.device("cpu")
-
-MODEL_PATH = os.getenv(
-    "VISION_MODEL_PATH",
-    "backend/models/vision_model.pth"
-)
-
-checkpoint = torch.load(
-    MODEL_PATH,
-    map_location=device,
-    weights_only=True
-)
-
-model = mobilenet_v2(weights=None)
-model.classifier[1] = nn.Linear(
-    model.last_channel, 2
-)
-
-model.load_state_dict(
-    checkpoint["model_state_dict"]
-)
-
-model.eval()
-
-transform = transforms.Compose([
-    transforms.Resize(256),
-    transforms.CenterCrop(224),
-    transforms.ToTensor(),
-    transforms.Normalize(
-        [0.485, 0.456, 0.406],
-        [0.229, 0.224, 0.225]
-    )
-])
-
 SUPPORTED_PRODUCE = {"apple", "banana", "orange"}
 
 @app.get("/health")
@@ -116,27 +77,41 @@ async def predict(
             detail="Storage days cannot be negative"
         )
 
-    content = await image.read()
-
-    if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(
-            status_code=413,
-            detail="Image exceeds 10 MB limit"
-        )
-
     try:
-        img = Image.open(io.BytesIO(content)).convert("RGB")
-        tensor = transform(img).unsqueeze(0)
+        content = await image.read(1024 * 1024 + 1)
+
+        if len(content) > 1024 * 1024:
+            raise HTTPException(
+                status_code=413,
+                detail="Image exceeds 1 MB limit"
+            )
+
+        with io.BytesIO(content) as buffer:
+            with Image.open(buffer) as img:
+                width, height = img.size
+
+                if (
+                    max(width, height) > 1024
+                    or min(width, height) < 16
+                    or max(width, height) / min(width, height) > 10
+                ):
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Unsupported image dimensions"
+                    )
+
+                freshness_score = predict_freshness(img)
+
     except (UnidentifiedImageError, OSError, ValueError):
         raise HTTPException(
             status_code=422,
             detail="Invalid image file"
         )
 
-    with torch.inference_mode():
-        logits = model(tensor)
-        probabilities = torch.softmax(logits, dim=1)
-        freshness_score = float(probabilities[0, 1])
+    finally:
+        content = None
+        await image.close()
+        gc.collect()
 
     freshness_status = (
         "fresh" if freshness_score >= 0.5 else "rotten"
