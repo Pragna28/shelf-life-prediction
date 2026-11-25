@@ -1,5 +1,7 @@
 import gc
 from backend.vision import predict_freshness
+from backend.decision import assess_shelf_life
+import math
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -71,7 +73,7 @@ async def predict(
             detail="Humidity must be between 0 and 100%"
         )
 
-    if storage_days < 0:
+    if not math.isfinite(storage_days) or storage_days < 0:
         raise HTTPException(
             status_code=422,
             detail="Storage days cannot be negative"
@@ -146,17 +148,24 @@ async def predict(
             storage_days=storage_days,
         )
 
+    decision = assess_shelf_life(
+        produce_type=produce_type,
+        freshness_status=freshness_status,
+        temperature=temperature,
+        storage_days=storage_days,
+        storage_environment=storage_environment,
+        regression_result=regression_result,
+    )
+
     return {
+        **decision,
         "produce_type": produce_type,
         "freshness_score": round(freshness_score, 4),
         "freshness_status": freshness_status,
         "temperature_c": temperature,
         "humidity_percent": humidity,
         "storage_days": storage_days,
-        "predicted_remaining_days": (
-            regression_result["predicted_remaining_days"]
-            if regression_result else None
-        ),
+
         "illustrative_remaining_days": (
             environment_result["illustrative_remaining_days"]
         ),
@@ -169,7 +178,9 @@ async def predict(
             else environment_result["estimation_method"]
         ),
         "shelf_life_model_status": (
-            "experimental" if regression_result else "demo_only"
+            "experimental"
+            if decision["predicted_remaining_days"] is not None
+            else "unavailable"
         ),
         "prediction_target": (
             regression_result["prediction_target"]

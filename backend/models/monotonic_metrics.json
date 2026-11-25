@@ -1,0 +1,40 @@
+{
+  "model": "Monotonic Random Forest",
+  "dataset": "FruitLife v1.5",
+  "observations": 474,
+  "independent_specimens": 48,
+  "evaluation": "6-fold GroupKFold by specimen",
+  "prediction_target": "Days until spoilage stage 3",
+  "correction": "Hourly cumulative minimum",
+  "original_model": {
+    "mae_days": 0.8397,
+    "rmse_days": 1.3549,
+    "r2": 0.5418,
+    "apple_mae_days": 1.4880,
+    "banana_mae_days": 0.2950
+  },
+  "corrected_model": {
+    "mae_days": 0.8432,
+    "rmse_days": 1.3125,
+    "r2": 0.5700,
+    "apple_mae_days": 1.4721,
+    "banana_mae_days": 0.3598
+  },
+  "consistency_test": {
+    "comparisons": 60,
+    "original_passed": 55,
+    "corrected_passed": 60,
+    "corrected_violations": 0
+  },
+  "decision_engine_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "limitations": [
+    "Experimental research model",
+    "Not independently validated for food safety",
+    "Humidity and visual scores are not regression inputs",
+    "Shelf-life ranges are illustrative, not prediction intervals",
+    "Model selection used the same grouped validation dataset"
+  ]
+}
