@@ -1,3 +1,5 @@
+import { compressImage } from "./imageUtils";
+import { wakeBackend, requestPrediction } from "./api";
 
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
@@ -27,6 +29,15 @@ function App() {
 
   const fileInputRef = useRef(null);
   const previewUrlRef = useRef(null);
+  const predictionBusyRef = useRef(false);
+  const compressionBusyRef = useRef(false);
+
+  useEffect(() => {
+    wakeBackend().catch(() => {
+      // Prediction will retry when requested.
+    });
+  }, []);
+
 
   useEffect(() => {
     return () => {
@@ -36,30 +47,46 @@ function App() {
     };
   }, []);
 
-  function handleImageChange(event) {
+  async function handleImageChange(event) {
     const file = event.target.files?.[0];
+
+    event.target.value = "";
+
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image.");
-      return;
-    }
+    if (
+      compressionBusyRef.current ||
+      predictionBusyRef.current
+    ) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      setError("Please select an image smaller than 10 MB.");
-      return;
-    }
+    compressionBusyRef.current = true;
+
+    setError("");
+    setResult(null);
+    setImage(null);
+    setPreview("");
 
     if (previewUrlRef.current) {
       URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
     }
 
-    const url = URL.createObjectURL(file);
-    previewUrlRef.current = url;
-    setImage(file);
-    setPreview(url);
-    setResult(null);
-    setError("");
+    try {
+      const compressed = await compressImage(file);
+
+      const url = URL.createObjectURL(compressed);
+      previewUrlRef.current = url;
+
+      setImage(compressed);
+      setPreview(url);
+
+    } catch (err) {
+      setError(
+        err.message || "Unable to process image."
+      );
+    } finally {
+      compressionBusyRef.current = false;
+    }
   }
 
   async function fetchWeather() {
@@ -129,6 +156,14 @@ function App() {
   async function handlePredict(event) {
     event.preventDefault();
 
+    if (predictionBusyRef.current) return;
+
+    if (compressionBusyRef.current) {
+      setError("Image is being prepared. Please wait.");
+      return;
+    }
+
+
     if (!image) {
       setError("Please scan or upload a fruit image.");
       return;
@@ -160,6 +195,7 @@ function App() {
       return;
     }
 
+    predictionBusyRef.current = true;
     setLoading(true);
     setError("");
     setResult(null);
@@ -175,43 +211,12 @@ function App() {
     }
 
     try {
-      let response;
-
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        try {
-          response = await fetch(`${API_URL}/predict`, {
-            method: "POST",
-            body: formData,
-          });
-        } catch (networkError) {
-          if (attempt === 0) {
-            await new Promise((resolve) => setTimeout(resolve, 3000));
-            continue;
-          }
-          throw networkError;
-        }
-
-        if ([502, 503, 504].includes(response.status) && attempt === 0) {
-          await new Promise((resolve) => setTimeout(resolve, 3000));
-          continue;
-        }
-
-        break;
-      }
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        throw new Error(
-          typeof body?.detail === "string"
-            ? body.detail
-            : `Prediction failed (HTTP ${response.status}). Please try again shortly.`
-        );
-      }
-
-      setResult(await response.json());
+      const prediction = await requestPrediction(formData);
+      setResult(prediction);
     } catch (err) {
       setError(err.message || "Could not connect to the prediction API.");
     } finally {
+      predictionBusyRef.current = false;
       setLoading(false);
     }
   }
