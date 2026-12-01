@@ -6,6 +6,8 @@ const sleep = ms =>
   new Promise(resolve => setTimeout(resolve, ms));
 
 let wakePromise = null;
+let lastHealthyAt = 0;
+const HEALTH_TTL = 60000;
 
 async function request(path, options = {}, timeout = 15000) {
   const controller = new AbortController();
@@ -33,7 +35,7 @@ async function request(path, options = {}, timeout = 15000) {
   }
 }
 
-export function wakeBackend() {
+export function wakeBackend(force = false) {
   if (!API_URL) {
     return Promise.reject(
       new Error("Backend API URL is not configured.")
@@ -42,13 +44,17 @@ export function wakeBackend() {
 
   if (wakePromise) return wakePromise;
 
+  if (!force && Date.now() - lastHealthyAt < HEALTH_TTL) {
+    return Promise.resolve(true);
+  }
+
   wakePromise = (async () => {
-    const deadline = Date.now() + 120000;
+    const deadline = Date.now() + 180000;
 
     while (Date.now() < deadline) {
       try {
         const response = await request(
-          "/health", {}, 12000
+          "/health", { cache: "no-store" }, Math.min(60000, Math.max(1, deadline - Date.now()))
         );
 
         if (
@@ -56,6 +62,7 @@ export function wakeBackend() {
           response.body?.status === "ok" &&
           response.body?.vision_model_loaded === true
         ) {
+          lastHealthyAt = Date.now();
           return true;
         }
       } catch {
@@ -88,12 +95,12 @@ export async function requestPrediction(formData) {
           method: "POST",
           body: formData
         },
-        60000
+        90000
       );
     } catch {
       if (attempt === 0) {
         await sleep(3000);
-        await wakeBackend();
+        await wakeBackend(true);
         continue;
       }
 
@@ -107,7 +114,7 @@ export async function requestPrediction(formData) {
       attempt === 0
     ) {
       await sleep(3000);
-      await wakeBackend();
+      await wakeBackend(true);
       continue;
     }
 
