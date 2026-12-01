@@ -29,6 +29,8 @@ function App() {
   const [weatherMessage, setWeatherMessage] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [serverStatus, setServerStatus] = useState("starting");
+  const [predictionPhase, setPredictionPhase] = useState("");
   const [error, setError] = useState("");
 
   const fileInputRef = useRef(null);
@@ -37,9 +39,19 @@ function App() {
   const compressionBusyRef = useRef(false);
 
   useEffect(() => {
-    wakeBackend().catch(() => {
-      // Prediction will retry when requested.
-    });
+    let active = true;
+
+    wakeBackend()
+      .then(() => {
+        if (active) setServerStatus("ready");
+      })
+      .catch(() => {
+        if (active) setServerStatus("unavailable");
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
 
@@ -224,11 +236,22 @@ function App() {
     }
 
     try {
+      setPredictionPhase("starting");
+      setServerStatus("starting");
+
+      await wakeBackend();
+
+      setServerStatus("ready");
+      setPredictionPhase("analyzing");
+
       const prediction = await requestPrediction(formData);
       setResult(prediction);
+      setServerStatus("ready");
     } catch (err) {
+      setServerStatus("unavailable");
       setError(err.message || "Could not connect to the prediction API.");
     } finally {
+      setPredictionPhase("");
       predictionBusyRef.current = false;
       setLoading(false);
     }
@@ -472,10 +495,31 @@ function App() {
               </p>
 
               <button className="analyze-button" type="submit" disabled={loading || preparing || webcamOpen}>
-                {loading ? "Analyzing your fruit..." : "Analyze freshness & shelf life"}
+                {loading
+                  ? predictionPhase === "starting"
+                    ? "Starting AI server..."
+                    : "Analyzing your fruit..."
+                  : "Analyze freshness & shelf life"}
                 {!loading && <span aria-hidden="true">→</span>}
               </button>
             </form>
+
+            <div
+              className={`ai-server-status ${serverStatus}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span className="server-status-dot" />
+              <span>
+                {loading && predictionPhase === "analyzing"
+                  ? "AI analysis in progress. Please wait."
+                  : serverStatus === "starting"
+                    ? "Connecting to the AI server. You can prepare your image while it starts."
+                    : serverStatus === "ready"
+                      ? "AI server connected"
+                      : "Server or prediction unavailable. Analyze again to retry."}
+              </span>
+            </div>
 
             {error && <p className="error-message" role="alert">{error}</p>}
           </section>
